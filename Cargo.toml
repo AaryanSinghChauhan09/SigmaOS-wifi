@@ -8,3 +8,7 @@ description = "SigmaOS wifi component inspired by Linux Mint / Omarchy / Arch Li
 [lib]
 name = "sigmaos_wifi"
 path = "src/lib.rs"
+
+[[bin]]
+name = "sigmaos-wifi"
+path = "src/main.rs"
