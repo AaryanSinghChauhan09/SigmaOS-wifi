@@ -7,8 +7,8 @@
 
 #![forbid(unsafe_code)]
 
-use std::fmt;
 use std::collections::HashMap;
+use std::fmt;
 
 // ── Error type ────────────────────────────────────────────────────────────────
 
@@ -34,12 +34,12 @@ impl fmt::Display for WifiError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidInterface(s) => write!(f, "invalid interface: {s}"),
-            Self::InvalidSsid(s)      => write!(f, "invalid SSID: {s}"),
+            Self::InvalidSsid(s) => write!(f, "invalid SSID: {s}"),
             Self::InterfaceNotFound(s) => write!(f, "interface not found: {s}"),
-            Self::NetworkNotFound(s)  => write!(f, "network not found: {s}"),
+            Self::NetworkNotFound(s) => write!(f, "network not found: {s}"),
             Self::AlreadyConnected(s) => write!(f, "already connected on {s}"),
-            Self::NotConnected(s)     => write!(f, "not connected on {s}"),
-            Self::DriverError(s)      => write!(f, "driver error: {s}"),
+            Self::NotConnected(s) => write!(f, "not connected on {s}"),
+            Self::DriverError(s) => write!(f, "driver error: {s}"),
         }
     }
 }
@@ -69,13 +69,24 @@ pub struct AccessPoint {
 }
 
 impl AccessPoint {
-    pub fn new(ssid: impl Into<String>, bssid: impl Into<String>,
-               signal_dbm: i16, channel: u8, security: Security) -> Result<Self, WifiError> {
+    pub fn new(
+        ssid: impl Into<String>,
+        bssid: impl Into<String>,
+        signal_dbm: i16,
+        channel: u8,
+        security: Security,
+    ) -> Result<Self, WifiError> {
         let ssid = ssid.into();
         if ssid.is_empty() || ssid.len() > 32 {
             return Err(WifiError::InvalidSsid(ssid));
         }
-        Ok(Self { ssid, bssid: bssid.into(), signal_dbm, channel, security })
+        Ok(Self {
+            ssid,
+            bssid: bssid.into(),
+            signal_dbm,
+            channel,
+            security,
+        })
     }
 
     /// Signal quality 0-100 derived from dBm.
@@ -129,8 +140,11 @@ impl WifiInterface {
     }
 
     /// Add a known network (pre-shared key).
-    pub fn add_network(&mut self, ssid: impl Into<String>, psk: impl Into<String>)
-        -> Result<(), WifiError> {
+    pub fn add_network(
+        &mut self,
+        ssid: impl Into<String>,
+        psk: impl Into<String>,
+    ) -> Result<(), WifiError> {
         let ssid = ssid.into();
         if ssid.is_empty() || ssid.len() > 32 {
             return Err(WifiError::InvalidSsid(ssid));
@@ -191,7 +205,9 @@ pub struct WifiManager {
 }
 
 impl WifiManager {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// Register a new interface.
     pub fn add_interface(&mut self, iface: WifiInterface) {
@@ -214,16 +230,19 @@ impl WifiManager {
     }
 
     /// Connect an interface to a network.
-    pub fn connect(&mut self, iface_name: &str, ssid: &str, ip: &str)
-        -> Result<(), WifiError> {
-        let iface = self.interfaces.get_mut(iface_name)
+    pub fn connect(&mut self, iface_name: &str, ssid: &str, ip: &str) -> Result<(), WifiError> {
+        let iface = self
+            .interfaces
+            .get_mut(iface_name)
             .ok_or_else(|| WifiError::InterfaceNotFound(iface_name.to_string()))?;
         iface.connect(ssid, ip)
     }
 
     /// Disconnect an interface.
     pub fn disconnect(&mut self, iface_name: &str) -> Result<(), WifiError> {
-        let iface = self.interfaces.get_mut(iface_name)
+        let iface = self
+            .interfaces
+            .get_mut(iface_name)
             .ok_or_else(|| WifiError::InterfaceNotFound(iface_name.to_string()))?;
         iface.disconnect()
     }
@@ -270,7 +289,10 @@ mod tests {
         let mut iface = WifiInterface::new("wlan0").unwrap();
         iface.scan(vec![make_ap("Net", -55)]);
         iface.connect("Net", "10.0.0.1").unwrap();
-        assert!(matches!(iface.connect("Net", "10.0.0.2"), Err(WifiError::AlreadyConnected(_))));
+        assert!(matches!(
+            iface.connect("Net", "10.0.0.2"),
+            Err(WifiError::AlreadyConnected(_))
+        ));
     }
 
     #[test]
@@ -285,7 +307,10 @@ mod tests {
     #[test]
     fn test_disconnect_when_not_connected_fails() {
         let mut iface = WifiInterface::new("wlan0").unwrap();
-        assert!(matches!(iface.disconnect(), Err(WifiError::NotConnected(_))));
+        assert!(matches!(
+            iface.disconnect(),
+            Err(WifiError::NotConnected(_))
+        ));
     }
 
     #[test]

@@ -62,13 +62,22 @@ fn main() {
                 eprintln!("sigmaos-wifi: missing ssid");
                 exit(2);
             };
-            let mut a = vec!["device".to_string(), "wifi".to_string(), "connect".to_string(), ssid.clone()];
+            let mut a = vec![
+                "device".to_string(),
+                "wifi".to_string(),
+                "connect".to_string(),
+                ssid.clone(),
+            ];
             if let Some(psk) = args.get(2) {
                 a.push(psk.clone());
             }
             nmcli(&a)
         }
-        "disconnect" => nmcli(&["device".to_string(), "disconnect".to_string(), "wlan0".to_string()]),
+        "disconnect" => nmcli(&[
+            "device".to_string(),
+            "disconnect".to_string(),
+            "wlan0".to_string(),
+        ]),
         "off" => nmcli(&["radio".to_string(), "wifi".to_string(), "off".to_string()]),
         "on" => nmcli(&["radio".to_string(), "wifi".to_string(), "on".to_string()]),
         other => {
