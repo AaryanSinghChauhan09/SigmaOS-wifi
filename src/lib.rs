@@ -132,11 +132,74 @@ impl WifiInterface {
         })
     }
 
-    /// Begin a scan (simulated: populates scan_results passed in).
+    /// Begin a scan from caller-supplied results (offline/test path).
     pub fn scan(&mut self, aps: Vec<AccessPoint>) {
         self.state = InterfaceState::Scanning;
         self.scan_results = aps;
         self.state = InterfaceState::Disconnected;
+    }
+
+    /// Run a real scan via `nmcli` and populate `scan_results`.
+    ///
+    /// Executes `nmcli device wifi rescan` (when `iface_name` is given)
+    /// followed by `nmcli -t -f BSSID,SIGNAL,CHAN,SECURITY,SSID
+    /// device wifi list`. Returns the number of access points found.
+    /// Returns `Err(WifiError::DriverError)` when nmcli is missing or
+    /// fails. A connected interface keeps its `Connected` state.
+    pub fn scan_now(&mut self, iface_name: Option<&str>) -> Result<usize, WifiError> {
+        let was_connected = matches!(self.state, InterfaceState::Connected { .. });
+        if !was_connected {
+            self.state = InterfaceState::Scanning;
+        }
+
+        if let Some(iface) = iface_name {
+            run_nmcli(&["device", "wifi", "rescan", iface])?;
+        }
+
+        let mut args: Vec<String> = vec![
+            "-t".to_string(),
+            "-f".to_string(),
+            "BSSID,SIGNAL,CHAN,SECURITY,SSID".to_string(),
+            "device".to_string(),
+            "wifi".to_string(),
+            "list".to_string(),
+        ];
+        if let Some(iface) = iface_name {
+            args.push(iface.to_string());
+        }
+        let out = run_nmcli_output(&args)?;
+
+        let mut aps = Vec::new();
+        for line in out.lines() {
+            let fields = split_nmcli_terse(line);
+            if fields.len() < 5 {
+                continue;
+            }
+            let bssid = fields[0].clone();
+            let signal_pct: i16 = fields[1].trim().parse().unwrap_or(0);
+            let channel: u8 = fields[2].trim().parse().unwrap_or(0);
+            let security = parse_nmcli_security(&fields[3]);
+            // SSID is the last field; join any extra pieces so SSIDs
+            // containing ':' survive either nmcli escape mode.
+            let ssid = fields[4..].join(":");
+            let ssid = if ssid.is_empty() {
+                "<hidden>".to_string()
+            } else {
+                ssid
+            };
+            // nmcli SIGNAL is 0-100%; map back to approximate dBm.
+            let signal_dbm = (signal_pct as i32 / 2 - 100) as i16;
+            if let Ok(ap) = AccessPoint::new(ssid, bssid, signal_dbm, channel, security) {
+                aps.push(ap);
+            }
+        }
+
+        self.scan_results = aps;
+        let count = self.scan_results.len();
+        if !was_connected {
+            self.state = InterfaceState::Disconnected;
+        }
+        Ok(count)
     }
 
     /// Add a known network (pre-shared key).
@@ -248,11 +311,102 @@ impl WifiManager {
     }
 }
 
+/// Run `nmcli` with args; returns Err(DriverError) on spawn failure or
+/// non-zero exit. Used for side-effect commands (rescan).
+fn run_nmcli(args: &[&str]) -> Result<(), WifiError> {
+    let status = std::process::Command::new("nmcli")
+        .args(args)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map_err(|e| WifiError::DriverError(format!("nmcli not available: {e}")))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(WifiError::DriverError(format!(
+            "nmcli {} exited {:?}",
+            args.join(" "),
+            status.code()
+        )))
+    }
+}
+
+/// Run `nmcli` and return stdout as a String.
+fn run_nmcli_output(args: &[String]) -> Result<String, WifiError> {
+    let out = std::process::Command::new("nmcli")
+        .args(args)
+        .output()
+        .map_err(|e| WifiError::DriverError(format!("nmcli not available: {e}")))?;
+    if !out.status.success() {
+        return Err(WifiError::DriverError(format!(
+            "nmcli {} exited {:?}",
+            args.join(" "),
+            out.status.code()
+        )));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// Split an nmcli terse (`-t`) line on unescaped ':' separators and
+/// unescape '\:' sequences. nmcli's default escape mode backslash-escapes
+/// the separator inside values.
+fn split_nmcli_terse(line: &str) -> Vec<String> {
+    let mut fields = Vec::new();
+    let mut cur = String::new();
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' if chars.peek() == Some(&':') => {
+                chars.next();
+                cur.push(':');
+            }
+            ':' => {
+                fields.push(std::mem::take(&mut cur));
+            }
+            _ => cur.push(c),
+        }
+    }
+    fields.push(cur);
+    fields
+}
+
+/// Map nmcli's SECURITY column to our Security enum.
+fn parse_nmcli_security(s: &str) -> Security {
+    let u = s.to_ascii_uppercase();
+    if u.contains("WPA3") {
+        Security::Wpa3Personal
+    } else if u.contains("WPA2") {
+        Security::Wpa2Personal
+    } else if u.contains("WEP") {
+        Security::Wep
+    } else if u.contains("802.1X") || u.contains("ENTERPRISE") {
+        Security::Enterprise
+    } else {
+        Security::Open
+    }
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_split_nmcli_terse() {
+        assert_eq!(
+            split_nmcli_terse("aa\\:bb:80:WPA2:My\\:Net"),
+            vec!["aa:bb", "80", "WPA2", "My:Net"]
+        );
+        assert_eq!(split_nmcli_terse("a:b:c"), vec!["a", "b", "c"]);
+    }
+
+    #[test]
+    fn test_parse_nmcli_security() {
+        assert_eq!(parse_nmcli_security("WPA2"), Security::Wpa2Personal);
+        assert_eq!(parse_nmcli_security("WPA3"), Security::Wpa3Personal);
+        assert_eq!(parse_nmcli_security("--"), Security::Open);
+    }
 
     fn make_ap(ssid: &str, dbm: i16) -> AccessPoint {
         AccessPoint::new(ssid, "aa:bb:cc:dd:ee:ff", dbm, 6, Security::Wpa2Personal).unwrap()
