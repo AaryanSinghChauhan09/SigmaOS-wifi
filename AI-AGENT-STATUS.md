@@ -11,7 +11,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust crate — 2 source file(s), ~598 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 1
-- **Last commit:** docs: add STATUS.md with status, connections, AI rules, and roadmap (26 minutes ago)
+- **Last commit:** docs: add AI-AGENT-STATUS.md (generated working/connection status + agent rules) (59 minutes ago)
 - **Working tree:** 1 uncommitted change(s)
 
 ## Connection status
@@ -26,6 +26,9 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## AI agent rules for future development
 
 Inspired by: Inspired by NetworkManager/iwd/wpa_supplicant patterns. 
+- Study the named open-source counterpart(s) for interface,
+  edge-case, and packaging conventions; adopt what fits SigmaOS
+  identity and record deliberate divergences in the wiki.
 
 Fleet-wide rules (apply to every change in this repo):
 
