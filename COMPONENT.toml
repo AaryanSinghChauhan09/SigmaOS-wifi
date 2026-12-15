@@ -1,10 +1,22 @@
+[component]
 name = "SigmaOS-wifi"
-schema_version = 1
-responsibility = "Wi-Fi device discovery, firmware lifecycle, interface control, and link events"
-canonical_owner = "SigmaOS-services"
-integration_repository = "https://github.com/AaryanSinghChauhan09/SigmaOS"
-capability = "wifi_networking"
-canonical_branch = "main"
+tier = 2
 stability = "beta"
-status = "Implemented"
+language = "rust"
 license = "GPL-3.0-or-later"
+description = "Wi-Fi device discovery, firmware lifecycle, interface control, and link events"
+upstream = []
+schema_version = 1
+canonical_branch = "main"
+integration_repository = "https://github.com/AaryanSinghChauhan09/SigmaOS"
+canonical_owner = "SigmaOS-services"
+capability = "wifi_networking"
+
+[contract]
+provides = ["wifi_networking"]
+depends_on = ["SigmaOS-system"]
+
+[maturity]
+status = "Implemented"
+test_evidence = "Compiles and passes AAA unit tests"
+next_milestone = "Hardware and runtime integration"
