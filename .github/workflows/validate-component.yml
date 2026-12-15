@@ -59,5 +59,7 @@ jobs:
         run: cargo clippy --all-targets -- -D warnings
       - name: Build release
         run: cargo build --release
+      - name: Use GNU coreutils for differential tests
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends --allow-remove-essential coreutils-from-gnu
       - name: Run tests
         run: cargo test --all
