@@ -16,7 +16,7 @@ env:
 jobs:
   metadata:
     name: Metadata & Contract Validation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -47,7 +47,7 @@ jobs:
   build-test:
     name: Build & Test
     needs: metadata
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -59,7 +59,5 @@ jobs:
         run: cargo clippy --all-targets -- -D warnings
       - name: Build release
         run: cargo build --release
-      - name: Use GNU coreutils for differential tests
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends --allow-remove-essential coreutils-from-gnu
       - name: Run tests
         run: cargo test --all
