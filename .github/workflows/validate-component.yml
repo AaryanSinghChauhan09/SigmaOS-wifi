@@ -41,7 +41,7 @@ jobs:
                   raise SystemExit(f"COMPONENT.toml is missing [{section}]")
           if not Path("README.md").is_file():
               raise SystemExit("README.md is required")
-          print(f"validated {component['name']}")"
+          print(f"validated {component['name']}")
           PY
 
   build-test:
