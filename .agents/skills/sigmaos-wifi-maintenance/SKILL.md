@@ -1,6 +1,6 @@
 ---
 name: sigmaos-wifi-maintenance
-description: Maintain SigmaOS-wifi (system): Wi-Fi device discovery, firmware lifecycle, interface control, and link events
+description: "Maintain SigmaOS-wifi (system): Wi-Fi device discovery, firmware lifecycle, interface control, and link events"
 ---
 
 # SigmaOS-wifi Maintenance & Parity Skill
