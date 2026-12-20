@@ -17,4 +17,4 @@ Full documentation, architecture guides, and roadmaps are maintained on the [Sig
 
 ## See Also
 
-- [SigmaOS-network-manager](../SigmaOS-network-manager/README.md) — network config- [SigmaOS-owe](../SigmaOS-owe/README.md) — OWE protocol
+- [SigmaOS-network-manager](https://github.com/AaryanSinghChauhan09/SigmaOS-network-manager) — network config- [SigmaOS-owe](https://github.com/AaryanSinghChauhan09/SigmaOS-owe) — OWE protocol
