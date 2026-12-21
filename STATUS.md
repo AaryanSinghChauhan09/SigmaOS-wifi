@@ -8,8 +8,8 @@
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-wifi` · Version `0.1.0` · Kind `wifi_networking` · Category `Network`
 - **Declared Maturity:** `Unspecified` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
-- **Test Evidence:** Not recorded in COMPONENT.toml
-- **Next Milestone:** Not recorded in COMPONENT.toml
+- **Test Evidence:** Compiles and passes AAA unit tests
+- **Next Milestone:** Hardware and runtime integration
 - **Primary Language & Build:** `Rust` (`Cargo.toml`)
 - **Codebase Footprint:** 4 source file(s), 621 non-empty LOC, 1 dedicated test file(s), Unit/Inline Tests: Yes
 - **Rust Safety Guard:** Yes (`#![forbid(unsafe_code)]` present)
