@@ -4,7 +4,7 @@ Wi-Fi device discovery, firmware lifecycle, interface control, and link events
 
 ## Component contract
 
-- **Provides:** wifi_networking
+- **Provides:** `wifi_networking`
 - **Depends on:** SigmaOS-system
 - **Maturity:** Implemented
 - **Language:** rust
