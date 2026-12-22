@@ -3,7 +3,7 @@ name = "sigmaos_wifi"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS wifi component inspired by Linux Mint / SigmaOS / Arch Linux."
+description = "Wi-Fi device discovery, firmware lifecycle, interface control, and link events"
 
 [lib]
 name = "sigmaos_wifi"
